@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的基金仪表盘</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        body{background:#0f172a;color:#e2e8f0;font-family:sans-serif;padding:12px;max-width:500px;margin:0 auto}
+        h3{font-size:16px;margin-bottom:10px}
+        .cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+        .card{background:#1e293b;border-radius:10px;padding:12px;border:1px solid #334155}
+        .card .lbl{font-size:10px;color:#94a3b8;margin-bottom:4px}
+        .card .val{font-size:18px;font-weight:700}
+        .up{color:#ef4444}.down{color:#22c55e}.w{color:#f1f5f9}
+        .alert{background:#7f1d1d;border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:10px;color:#fca5a5}
+        .section{font-weight:600;color:#cbd5e1;margin:10px 0 6px;font-size:13px}
+        .gain-table{width:100%;border-collapse:collapse;font-size:10px}
+        .gain-table th{text-align:left;padding:4px;color:#64748b;font-weight:500;font-size:9px;border-bottom:1px solid #334155}
+        .gain-table td{padding:4px;border-bottom:1px solid #1e293b}
+        .gn{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .gs{font-size:8px;text-align:center}.gs span{padding:2px 5px;border-radius:6px;font-weight:600}
+        .chip{background:#7f1d1d;color:#fca5a5}.material{background:#9a3412;color:#fed7aa}.equip{background:#7c2d12;color:#fde68a}
+        .kechuang{background:#991b1b;color:#fecaca}.pcb{background:#14532d;color:#86efac}
+        .overseas{background:#1e3a5f;color:#93c5fd}.internet{background:#312e81;color:#c7d2fe}
+        .global{background:#0f766e;color:#99f6e4}.emerging{background:#3b0764;color:#d8b4fe}
+        .gnv{color:#64748b;font-size:9px;text-align:right}.gpct{font-weight:700;text-align:right}.gest{font-weight:600;text-align:right;font-size:9px}
+        .fund-card{background:#1e293b;border-radius:10px;padding:10px;margin-bottom:6px;border:1px solid #334155}
+        .fc-header{display:flex;justify-content:space-between;margin-bottom:6px}
+        .fc-name{font-size:12px;font-weight:600;color:#f1f5f9;flex:1}
+        .fc-amount{font-size:13px;font-weight:700;color:#f1f5f9}
+        .fc-stats{display:flex;gap:8px;margin-bottom:6px;font-size:10px}
+        .fc-stat{display:flex;flex-direction:column}
+        .fc-stat-lbl{color:#64748b;font-size:8px}.fc-stat-val{font-weight:600}
+        .fc-tags{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:4px}
+        .fc-tags span{font-size:8px;padding:2px 5px;border-radius:8px;font-weight:600}
+        .tag-r{background:#7f1d1d;color:#fca5a5}.tag-y{background:#713f12;color:#fde047}
+        .tag-g{background:#14532d;color:#86efac}.tag-b{background:#1e3a5f;color:#93c5fd}
+        .fc-advice{font-size:10px;color:#94a3b8;background:#0f172a;padding:6px 8px;border-radius:6px}
+        .card-warn{border-left:3px solid #ef4444}.card-caution{border-left:3px solid #f59e0b}
+        .card-ok{border-left:3px solid #22c55e}.card-info{border-left:3px solid #3b82f6}
+        .calendar{font-size:9px;color:#94a3b8}
+        .cal-item{display:flex;justify-content:space-between;padding:4px 8px;background:#0f172a;border-radius:6px;margin-bottom:2px}
+        .cal-date{padding:1px 6px;border-radius:8px;font-size:8px;font-weight:600}
+        .cal-green{background:#14532d;color:#86efac}.cal-blue{background:#1e3a5f;color:#93c5fd}
+        .todo-item{display:flex;align-items:flex-start;gap:6px;font-size:9px;padding:2px 0}
+        button{background:#2563eb;color:#fff;border:none;padding:6px 12px;border-radius:14px;cursor:pointer;font-size:10px;margin-bottom:8px}
+        .status{font-size:9px;color:#64748b;text-align:center;margin-top:8px}
+    </style>
+</head>
+<body>
+    <h3>📊 我的基金仪表盘</h3>
+    <button onclick="location.reload()">🔄 刷新</button>
+    <div id="app">⏳ 正在加载实时数据...</div>
+    <div class="status" id="status"></div>
+
+    <script>
+        var DINGTOU_START=new Date(2026,6,10),DINGTOU_DAILY=50,JIASHI_BASE=621.16,JIASHI_COST=594.02;
+        function getJS(){
+            var t=new Date();t.setHours(0,0,0,0);
+            var d=Math.floor((t-DINGTOU_START)/86400000);if(d<0)d=0;
+            var a=(d+1)*DINGTOU_DAILY;
+            return {amt:JIASHI_BASE+a,cost:JIASHI_COST+a,days:d+1,added:a};
+        }
+        function getFunds(){
+            var js=getJS();
+            return [
+                {c:'025209',n:'永赢先锋半导体',a:2704.27,o:2781.34,s:'存储芯片',st:'hold',sc:'chip'},
+                {c:'017811',n:'东方人工智能',a:1500,o:1500,s:'半导体材料设备',st:'new',sc:'material'},
+                {c:'025687',n:'国泰半导体制造',a:400,o:400,s:'半导体设备',st:'pending',sc:'equip'},
+                {c:'017560',n:'华安科创芯片ETF联接',a:1000,o:1000,s:'上证科创芯片',st:'new',sc:'kechuang'},
+                {c:'024975',n:'华泰柏瑞科创半导体',a:500,o:500,s:'科创半导体材料',st:'pending',sc:'kechuang'},
+                {c:'021528',n:'财通成长优选',a:1222.24,o:1300,s:'PCB',st:'hold',sc:'pcb'},
+                {c:'022184',n:'富国全球科技互联网',a:845.11,o:845.11,s:'海外基金',st:'sell',sc:'overseas'},
+                {c:'002891',n:'华夏移动互联',a:1002.78,o:1002.78,s:'移动互联',st:'sell',sc:'internet'},
+                {c:'017731',n:'嘉实全球产业升级',a:js.amt,o:js.cost,s:'全球产业升级',st:'dingtou',sc:'global'},
+                {c:'018147',n:'建信新兴市场',a:400,o:400,s:'新兴市场优选',st:'sell',sc:'emerging'}
+            ];
+        }
+        function sl(s,sc){return '<span class="'+sc+'">'+s+'</span>';}
+        function fetchOne(code){return new Promise(function(resolve){
+            var s=document.createElement('script'),cb='cb_'+code;
+            var t=setTimeout(function(){s.remove();delete window[cb];resolve(null);},3000);
+            window[cb]=function(d){clearTimeout(t);s.remove();delete window[cb];
+                if(d&&d.fundcode)resolve({nv:parseFloat(d.dwjz),ev:parseFloat(d.gsz),ep:parseFloat(d.gszzl)});
+                else resolve(null);};
+            s.src='https://fundgz.1234567.com.cn/js/'+code+'.js?callback='+cb+'&rt='+Date.now();
+            s.onerror=function(){clearTimeout(t);s.remove();delete window[cb];resolve(null);};
+            document.head.appendChild(s);
+        });}
+        function dg(f,tv){
+            var p=tv>0?(f.a/tv*100):0,g=f.a-f.o,gp=f.o>0?(g/f.o*100):0;
+            var ta=[],ad='',cs='card-info';
+            if(f.st==='new'){cs='card-warn';ta.push('<span class="tag-r">🆕新买入</span>');ad='刚买入，观察至少一周。';}
+            else if(f.st==='pending'){cs='card-caution';ta.push('<span class="tag-y">📥待转入</span>');ad='等待份额转入确认。';}
+            else if(f.st==='dingtou'){cs='card-ok';ta.push('<span class="tag-g">✅定投中</span>');ad='每日定投50元，坚持纪律。';}
+            else if(f.st==='sell'){cs='card-info';ta.push('<span class="tag-b">📤减仓中</span>');ad='资金到账后配防守资产。';}
+            if(p>20){ta.push('<span class="tag-r">重仓'+p.toFixed(1)+'%</span>');cs='card-warn';}
+            else if(p>=10)ta.push('<span class="tag-y">中等'+p.toFixed(1)+'%</span>');
+            else ta.push('<span class="tag-g">轻仓'+p.toFixed(1)+'%</span>');
+            if(gp>5)ta.push('<span class="tag-r">+'+gp.toFixed(2)+'%</span>');
+            else if(gp>0)ta.push('<span class="tag-r">+'+gp.toFixed(2)+'%</span>');
+            else if(gp>-5)ta.push('<span class="tag-y">'+gp.toFixed(2)+'%</span>');
+            else ta.push('<span class="tag-g">'+gp.toFixed(2)+'%</span>');
+            return {tags:ta.join(''),advice:ad,gain:g,gainPct:gp,pct:p,cardStyle:cs};
+        }
+        async function render(){
+            var funds=getFunds(),tV=0,tC=0,lc=0;
+            var results=await Promise.all(funds.map(function(f){return fetchOne(f.c);}));
+            for(var i=0;i<funds.length;i++){
+                funds[i].live=results[i];if(results[i])lc++;
+                tV+=funds[i].a;tC+=funds[i].o;
+            }
+            var tG=tV-tC,tGp=tC>0?(tG/tC*100):0,tE=0;
+            for(var i=0;i<funds.length;i++){if(funds[i].live)tE+=funds[i].a*funds[i].live.ep/100;}
+            var js=getJS(),n=new Date(),ts=n.getHours().toString().padStart(2,'0')+':'+n.getMinutes().toString().padStart(2,'0');
+            var h='';
+            h+='<div class="cards">';
+            h+='<div class="card"><div class="lbl">💰总持仓</div><div class="val w">¥'+tV.toLocaleString()+'</div></div>';
+            h+='<div class="card"><div class="lbl">📊盈亏</div><div class="val '+(tG>=0?'up':'down')+'">'+(tG>=0?'+':'-')+'¥'+Math.abs(tG).toLocaleString()+'</div></div>';
+            h+='<div class="card"><div class="lbl">⚡今日估算</div><div class="val '+(tE>=0?'up':'down')+'">'+(tE>=0?'+':'-')+'¥'+Math.abs(tE).toLocaleString()+'</div></div>';
+            h+='<div class="card"><div class="lbl">🛡️防守</div><div class="val down">0% ⚠️</div></div>';
+            h+='</div>';
+            h+='<div class="section">📈 今日涨跌速览</div>';
+            h+='<table class="gain-table"><thead><tr><th>名称</th><th>板块</th><th style="text-align:right;">净值</th><th style="text-align:right;">涨幅</th><th style="text-align:right;">收益</th></tr></thead><tbody>';
+            var sorted=funds.slice().sort(function(a,b){return(b.live?.ep||0)-(a.live?.ep||0);});
+            for(var i=0;i<sorted.length;i++){
+                var f=sorted[i],pct=f.live?f.live.ep:null;
+                var ps=pct!==null?(pct>=0?'+':'')+pct.toFixed(2)+'%':'--';
+                var pc=pct===null?'w':(pct>=0?'up':'down');
+                var ns=f.live?f.live.ev.toFixed(4):'--';
+                var ea=f.live?(f.a*f.live.ep/100):null;
+                var es=ea!==null?(ea>=0?'+':'')+'¥'+Math.abs(ea).toLocaleString():'--';
+                var ec=ea===null?'w':(ea>=0?'up':'down');
+                h+='<tr><td class="gn" title="'+f.n+'">'+f.n+'</td><td class="gs">'+sl(f.s,f.sc)+'</td><td class="gnv">'+ns+'</td><td class="gpct '+pc+'">'+ps+'</td><td class="gest '+ec+'">'+es+'</td></tr>';
+            }
+            h+='</tbody></table>';
+            h+='<div class="section">📋 持仓诊断</div>';
+            for(var i=0;i<funds.length;i++){
+                var f=funds[i],d=dg(f,tV);
+                var lps=f.live?(f.live.ep>=0?'+':'')+f.live.ep.toFixed(2)+'%':'--';
+                var lpc=f.live?(f.live.ep>=0?'up':'down'):'w';
+                var ne='';
+                if(f.st==='dingtou')ne=' <span style="font-size:8px;color:#22c55e;">(定投'+js.days+'天)</span>';
+                h+='<div class="fund-card '+d.cardStyle+'">';
+                h+='<div class="fc-header"><span class="fc-name">'+f.n+ne+'</span><span class="fc-amount">¥'+f.a.toLocaleString()+'</span></div>';
+                h+='<div class="fc-stats">';
+                h+='<div class="fc-stat"><span class="fc-stat-lbl">板块</span><span class="fc-stat-val">'+sl(f.s,f.sc)+'</span></div>';
+                h+='<div class="fc-stat"><span class="fc-stat-lbl">仓位</span><span class="fc-stat-val w">'+d.pct.toFixed(1)+'%</span></div>';
+                h+='<div class="fc-stat"><span class="fc-stat-lbl">今日</span><span class="fc-stat-val '+lpc+'">'+lps+'</span></div>';
+                h+='<div class="fc-stat"><span class="fc-stat-lbl">盈亏</span><span class="fc-stat-val '+(d.gain>=0?'up':'down')+'">'+(d.gain>=0?'+':'-')+'¥'+Math.abs(d.gain).toLocaleString()+'</span></div>';
+                h+='</div>';
+                h+='<div class="fc-tags">'+d.tags+'</div>';
+                h+='<div class="fc-advice">💬 '+d.advice+'</div>';
+                h+='</div>';
+            }
+            h+='<div class="section">💡 操作清单</div>';
+            h+='<div class="todo-item">🔴<span style="color:#fca5a5;">停止买入股票类基金，配防守资产。</span></div>';
+            h+='<div class="todo-item">🟡<span style="color:#fde047;">永赢反弹减仓。7.13-17资金到账勿追涨。</span></div>';
+            h+='<div class="todo-item">🟢<span style="color:#86efac;">嘉实坚持定投（'+js.days+'天+¥'+js.added+'）。</span></div>';
+            h+='<div class="section">📅 资金日历</div>';
+            h+='<div class="calendar">';
+            h+='<div class="cal-item"><span>华夏卖出款</span><span class="cal-date cal-green">7.13前</span></div>';
+            h+='<div class="cal-item"><span>天弘→华泰柏瑞</span><span class="cal-date cal-blue">7.14前</span></div>';
+            h+='<div class="cal-item"><span>易方达→国泰</span><span class="cal-date cal-blue">7.14</span></div>';
+            h+='<div class="cal-item"><span>建信→嘉实</span><span class="cal-date cal-blue">7.15前</span></div>';
+            h+='<div class="cal-item"><span>富国卖出款</span><span class="cal-date cal-green">7.16</span></div>';
+            h+='<div class="cal-item"><span>建信卖出款</span><span class="cal-date cal-green">7.16</span></div>';
+            h+='<div class="cal-item"><span>国富卖出款</span><span class="cal-date cal-green">7.17</span></div>';
+            h+='</div>';
+            document.getElementById('status').textContent='✅ 实时：'+lc+'/'+funds.length+'只 | 更新于 '+ts;
+            document.getElementById('app').innerHTML=h;
+        }
+        render();
+    </script>
+</body>
+</html>
